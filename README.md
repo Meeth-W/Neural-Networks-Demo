@@ -4,6 +4,8 @@ A handwritten digit recognition system powered by a Convolutional Neural Network
 
 Inspired by Erkaman/regl-cnn, this implementation is designed for educational purposes using Python, PyTorch, and Flask.
 
+<img width="1906" height="1036" alt="image" src="https://github.com/user-attachments/assets/c329cab5-aac1-48b5-8a97-cdc866aa98b4" />
+
 ---
 
 ## Architecture
