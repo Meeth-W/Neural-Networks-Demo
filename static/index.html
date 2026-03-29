@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Draw a digit and watch a neural network recognize it in real-time. An educational CNN demo trained on MNIST.">
+    <title>Neural Network Digit Recognition</title>
+
+    <!-- Tailwind CSS v3 via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind configuration for custom design tokens
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Custom color palette — sleek dark theme
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                            950: '#1e1b4b',
+                        },
+                        surface: {
+                            50: '#fafafa',
+                            100: '#f4f4f5',
+                            700: '#1a1a2e',
+                            800: '#16162a',
+                            850: '#121225',
+                            900: '#0f0f1e',
+                            950: '#0a0a16',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'gradient': 'gradient 8s ease infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'fade-in': 'fadeIn 0.6s ease-out',
+                        'bar-fill': 'barFill 0.8s ease-out forwards',
+                    },
+                    keyframes: {
+                        gradient: {
+                            '0%, 100%': { backgroundPosition: '0% 50%' },
+                            '50%': { backgroundPosition: '100% 50%' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        slideUp: {
+                            '0%': { opacity: 0, transform: 'translateY(20px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: 0 },
+                            '100%': { opacity: 1 },
+                        },
+                        barFill: {
+                            '0%': { width: '0%' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Google Fonts: Inter + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Custom Styles (glassmorphism, canvas, animations) -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+</head>
+<body class="bg-surface-950 text-white min-h-screen font-sans antialiased">
+    <!-- ================================================================== -->
+    <!-- Background Decoration — Animated gradient orbs                      -->
+    <!-- ================================================================== -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div class="absolute -top-40 -left-40 w-80 h-80 bg-primary-600/20 rounded-full blur-3xl animate-float"></div>
+        <div class="absolute top-1/3 -right-20 w-96 h-96 bg-indigo-500/15 rounded-full blur-3xl animate-float" style="animation-delay: -3s;"></div>
+        <div class="absolute -bottom-32 left-1/3 w-72 h-72 bg-violet-600/10 rounded-full blur-3xl animate-pulse-slow"></div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- Main Content                                                        -->
+    <!-- ================================================================== -->
+    <div class="relative z-10">
+
+        <!-- ============================================================== -->
+        <!-- Header / Hero Section                                           -->
+        <!-- ============================================================== -->
+        <header class="pt-12 pb-8 px-4 text-center">
+            <div class="max-w-4xl mx-auto animate-slide-up">
+                <!-- Neural network icon -->
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary-600/20 border border-primary-500/30 mb-6">
+                    <svg class="w-8 h-8 text-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 0 1-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 0 1 4.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0 1 12 15a9.065 9.065 0 0 1-6.23.693L5 15.3m14.8 0 .21 1.847a1.876 1.876 0 0 1-1.506 2.066l-.66.11a15.083 15.083 0 0 1-5.688 0l-.66-.11a1.876 1.876 0 0 1-1.506-2.066L5 15.3" />
+                    </svg>
+                </div>
+
+                <h1 class="text-4xl md:text-5xl font-extrabold mb-4">
+                    <span class="bg-gradient-to-r from-primary-400 via-indigo-400 to-violet-400 bg-clip-text text-transparent">
+                        Neural Network
+                    </span>
+                    <br>
+                    <span class="text-white/90">Digit Recognition</span>
+                </h1>
+
+                <p class="text-lg text-white/50 max-w-2xl mx-auto leading-relaxed">
+                    Draw a digit on the canvas below and watch a
+                    <span class="text-primary-400 font-medium">Convolutional Neural Network</span>
+                    recognize it in real-time. Trained on the MNIST dataset with
+                    <span class="text-primary-400 font-medium">~98% accuracy</span>.
+                </p>
+            </div>
+        </header>
+
+        <!-- ============================================================== -->
+        <!-- Main App Grid — Canvas + Results                                -->
+        <!-- ============================================================== -->
+        <main class="max-w-6xl mx-auto px-4 pb-16">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+                <!-- ====================================================== -->
+                <!-- Left Panel: Drawing Canvas                              -->
+                <!-- ====================================================== -->
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.1s;">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h2 class="text-xl font-bold text-white/90">Drawing Canvas</h2>
+                            <p class="text-sm text-white/40 mt-1">Draw a single digit (0-9)</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <!-- Brush size control -->
+                            <label class="text-xs text-white/40 mr-1">Brush</label>
+                            <input
+                                id="brushSize"
+                                type="range"
+                                min="8"
+                                max="28"
+                                value="16"
+                                class="w-20 h-1.5 accent-primary-500 cursor-pointer"
+                            >
+                        </div>
+                    </div>
+
+                    <!-- Canvas container — centered with border -->
+                    <div class="flex justify-center mb-5">
+                        <div class="canvas-container relative rounded-xl overflow-hidden border-2 border-white/10 hover:border-primary-500/40 transition-colors duration-300">
+                            <canvas
+                                id="drawingCanvas"
+                                width="280"
+                                height="280"
+                                class="cursor-crosshair bg-black block"
+                            ></canvas>
+                            <!-- Overlay hint (hidden once user starts drawing) -->
+                            <div id="canvasHint" class="absolute inset-0 flex items-center justify-center pointer-events-none transition-opacity duration-300">
+                                <span class="text-white/20 text-sm font-medium">Draw here</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action buttons -->
+                    <div class="flex gap-3">
+                        <button
+                            id="predictBtn"
+                            class="flex-1 py-3 px-6 bg-primary-600 hover:bg-primary-500 text-white font-semibold rounded-xl transition-all duration-200 hover:shadow-lg hover:shadow-primary-600/25 active:scale-[0.98] flex items-center justify-center gap-2"
+                        >
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" />
+                            </svg>
+                            Predict
+                        </button>
+                        <button
+                            id="clearBtn"
+                            class="py-3 px-6 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white font-semibold rounded-xl transition-all duration-200 border border-white/10 hover:border-white/20 active:scale-[0.98] flex items-center justify-center gap-2"
+                        >
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                            </svg>
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ====================================================== -->
+                <!-- Right Panel: Prediction Results                         -->
+                <!-- ====================================================== -->
+                <div class="glass-card rounded-2xl p-6 animate-slide-up" style="animation-delay: 0.2s;">
+                    <h2 class="text-xl font-bold text-white/90 mb-5">Prediction Results</h2>
+
+                    <!-- Prediction display area -->
+                    <div id="resultsArea">
+                        <!-- Default state: no prediction yet -->
+                        <div id="emptyState" class="text-center py-12">
+                            <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white/5 border border-white/10 mb-4">
+                                <svg class="w-10 h-10 text-white/20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                                </svg>
+                            </div>
+                            <p class="text-white/30 text-sm">Draw a digit and click <strong class="text-white/50">Predict</strong> to see results</p>
+                        </div>
+
+                        <!-- Results (hidden initially) -->
+                        <div id="predictionResults" class="hidden">
+                            <!-- Big predicted digit -->
+                            <div class="text-center mb-6">
+                                <div class="inline-flex flex-col items-center">
+                                    <span class="text-xs uppercase tracking-wider text-white/40 mb-2">Predicted Digit</span>
+                                    <span id="predictedDigit" class="text-8xl font-black bg-gradient-to-br from-primary-400 to-violet-400 bg-clip-text text-transparent leading-none">
+                                        ?
+                                    </span>
+                                    <div class="mt-3 flex items-center gap-2">
+                                        <span class="text-xs text-white/40">Confidence:</span>
+                                        <span id="confidenceValue" class="text-sm font-bold text-primary-400">0%</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Confidence bars for all digits -->
+                            <div class="space-y-2">
+                                <p class="text-xs uppercase tracking-wider text-white/40 mb-3">All Probabilities</p>
+
+                                <!-- Dynamically generated bars (0-9) -->
+                                <div id="probabilityBars" class="space-y-1.5">
+                                    <!-- Bars are generated by JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Loading state -->
+                        <div id="loadingState" class="hidden text-center py-12">
+                            <div class="inline-flex items-center justify-center w-12 h-12 mb-4">
+                                <svg class="animate-spin w-8 h-8 text-primary-400" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+                                </svg>
+                            </div>
+                            <p class="text-white/40 text-sm">Analyzing your drawing...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================== -->
+            <!-- How It Works — Educational Section                              -->
+            <!-- ============================================================== -->
+            <section class="mt-16 animate-fade-in" style="animation-delay: 0.4s;">
+                <div class="text-center mb-10">
+                    <h2 class="text-3xl font-bold text-white/90 mb-3">How It Works</h2>
+                    <p class="text-white/40 max-w-2xl mx-auto">
+                        Understanding the Convolutional Neural Network pipeline — from pixels to prediction.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Step 1: Input -->
+                    <div class="glass-card-subtle rounded-xl p-5 group hover:border-primary-500/30 transition-all duration-300">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-600/20 text-primary-400 text-sm font-bold">1</span>
+                            <h3 class="font-semibold text-white/80">Input Image</h3>
+                        </div>
+                        <p class="text-sm text-white/40 leading-relaxed">
+                            Your drawing is captured as a <span class="text-white/60 font-mono text-xs">280×280</span> image and
+                            resized to <span class="text-white/60 font-mono text-xs">28×28</span> grayscale — the MNIST standard.
+                        </p>
+                    </div>
+
+                    <!-- Step 2: Convolution -->
+                    <div class="glass-card-subtle rounded-xl p-5 group hover:border-primary-500/30 transition-all duration-300">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-600/20 text-primary-400 text-sm font-bold">2</span>
+                            <h3 class="font-semibold text-white/80">Convolution + ReLU</h3>
+                        </div>
+                        <p class="text-sm text-white/40 leading-relaxed">
+                            <span class="text-white/60">16 filters</span> of size <span class="text-white/60 font-mono text-xs">5×5</span>
+                            scan the image to detect edges, curves, and shapes. ReLU activation adds non-linearity.
+                        </p>
+                    </div>
+
+                    <!-- Step 3: Pooling & FC -->
+                    <div class="glass-card-subtle rounded-xl p-5 group hover:border-primary-500/30 transition-all duration-300">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-600/20 text-primary-400 text-sm font-bold">3</span>
+                            <h3 class="font-semibold text-white/80">Pool & Connect</h3>
+                        </div>
+                        <p class="text-sm text-white/40 leading-relaxed">
+                            <span class="text-white/60">Max pooling</span> halves dimensions to <span class="text-white/60 font-mono text-xs">14×14</span>.
+                            Features are flattened and passed through a <span class="text-white/60">64-neuron</span> dense layer.
+                        </p>
+                    </div>
+
+                    <!-- Step 4: Output -->
+                    <div class="glass-card-subtle rounded-xl p-5 group hover:border-primary-500/30 transition-all duration-300">
+                        <div class="flex items-center gap-3 mb-3">
+                            <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-600/20 text-primary-400 text-sm font-bold">4</span>
+                            <h3 class="font-semibold text-white/80">Prediction</h3>
+                        </div>
+                        <p class="text-sm text-white/40 leading-relaxed">
+                            Final layer outputs <span class="text-white/60">10 scores</span> (one per digit).
+                            <span class="text-white/60">Softmax</span> converts these to probabilities summing to 1.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Network Architecture Diagram -->
+                <div class="mt-8 glass-card-subtle rounded-xl p-6">
+                    <h3 class="text-sm uppercase tracking-wider text-white/40 mb-4">Network Architecture</h3>
+                    <div class="overflow-x-auto">
+                        <div class="flex items-center justify-center gap-3 min-w-max py-2">
+                            <!-- Input -->
+                            <div class="arch-node">
+                                <span class="arch-label">Input</span>
+                                <span class="arch-size">1×28×28</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- Conv1 -->
+                            <div class="arch-node arch-node-conv">
+                                <span class="arch-label">Conv2D</span>
+                                <span class="arch-size">16×5×5</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- ReLU -->
+                            <div class="arch-node arch-node-act">
+                                <span class="arch-label">ReLU</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- MaxPool -->
+                            <div class="arch-node arch-node-pool">
+                                <span class="arch-label">MaxPool</span>
+                                <span class="arch-size">2×2</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- Flatten -->
+                            <div class="arch-node">
+                                <span class="arch-label">Flatten</span>
+                                <span class="arch-size">3136</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- FC1 -->
+                            <div class="arch-node arch-node-fc">
+                                <span class="arch-label">FC</span>
+                                <span class="arch-size">64</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- ReLU -->
+                            <div class="arch-node arch-node-act">
+                                <span class="arch-label">ReLU</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- Dropout -->
+                            <div class="arch-node arch-node-drop">
+                                <span class="arch-label">Dropout</span>
+                                <span class="arch-size">50%</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- FC2 -->
+                            <div class="arch-node arch-node-fc">
+                                <span class="arch-label">FC</span>
+                                <span class="arch-size">10</span>
+                            </div>
+                            <span class="arch-arrow">→</span>
+
+                            <!-- Softmax -->
+                            <div class="arch-node arch-node-act">
+                                <span class="arch-label">Softmax</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============================================================== -->
+            <!-- Footer                                                          -->
+            <!-- ============================================================== -->
+            <footer class="mt-16 text-center text-white/20 text-sm pb-8">
+                <p>
+                    Built for educational purposes •
+                    Inspired by <a href="https://github.com/Erkaman/regl-cnn" class="text-primary-500/50 hover:text-primary-400 transition-colors" target="_blank" rel="noopener">Erkaman/regl-cnn</a> •
+                    Powered by PyTorch + Flask
+                </p>
+            </footer>
+        </main>
+    </div>
+
+    <!-- JavaScript: Canvas drawing + API interaction -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

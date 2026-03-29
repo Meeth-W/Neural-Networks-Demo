@@ -1,0 +1,297 @@
+/* ==========================================================================
+   Custom Styles for Neural Network Digit Recognition
+   ==========================================================================
+   These styles complement the Tailwind CSS utilities and provide:
+   - Glassmorphism effects for cards
+   - Canvas styling and cursor
+   - Network architecture diagram nodes
+   - Smooth animations
+   ========================================================================== */
+
+
+/* ==========================================================================
+   Base Styles
+   ========================================================================== */
+
+/* Smooth scrollbar for the page */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #0a0a16;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #2a2a4a;
+    border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #3a3a5a;
+}
+
+/* Remove default selection color for canvas area */
+#drawingCanvas {
+    touch-action: none;       /* Prevent mobile browser gestures while drawing */
+    -webkit-user-select: none;
+    user-select: none;
+    image-rendering: pixelated; /* Crisp pixel display when zooming */
+}
+
+
+/* ==========================================================================
+   Glassmorphism Cards
+   ==========================================================================
+   Glassmorphism is a modern design trend that creates a frosted-glass effect
+   using backdrop-filter: blur(). Combined with semi-transparent backgrounds
+   and subtle borders, it creates depth and visual hierarchy.
+   ========================================================================== */
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow:
+        0 4px 6px -1px rgba(0, 0, 0, 0.3),
+        0 2px 4px -2px rgba(0, 0, 0, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.glass-card-subtle {
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.glass-card-subtle:hover {
+    background: rgba(255, 255, 255, 0.04);
+    box-shadow:
+        0 4px 12px rgba(0, 0, 0, 0.3),
+        0 0 20px rgba(99, 102, 241, 0.05);
+}
+
+
+/* ==========================================================================
+   Canvas Container
+   ========================================================================== */
+
+.canvas-container {
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.05),
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        inset 0 0 60px rgba(0, 0, 0, 0.3);
+    transition: box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.canvas-container:hover {
+    box-shadow:
+        0 0 0 1px rgba(99, 102, 241, 0.2),
+        0 8px 32px rgba(0, 0, 0, 0.4),
+        0 0 40px rgba(99, 102, 241, 0.05),
+        inset 0 0 60px rgba(0, 0, 0, 0.3);
+}
+
+
+/* ==========================================================================
+   Probability Bars
+   ==========================================================================
+   Animated horizontal bars showing the confidence for each digit (0-9).
+   The bars fill in with a smooth animation when results are displayed.
+   ========================================================================== */
+
+.prob-bar-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.prob-bar-label {
+    width: 16px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.5);
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.prob-bar-label.is-predicted {
+    color: #818cf8;
+}
+
+.prob-bar-track {
+    flex: 1;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.04);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+}
+
+.prob-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    min-width: 0;
+    position: relative;
+}
+
+.prob-bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.1) 50%,
+        transparent 100%
+    );
+}
+
+/* Default bar color (non-predicted digits) */
+.prob-bar-fill.default {
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.15));
+}
+
+/* Highlighted bar color (predicted digit) */
+.prob-bar-fill.predicted {
+    background: linear-gradient(90deg, #4f46e5, #7c3aed);
+    box-shadow: 0 0 12px rgba(99, 102, 241, 0.3);
+}
+
+.prob-bar-value {
+    width: 48px;
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.4);
+    font-family: 'JetBrains Mono', monospace;
+    text-align: right;
+}
+
+.prob-bar-value.is-predicted {
+    color: #a5b4fc;
+    font-weight: 600;
+}
+
+
+/* ==========================================================================
+   Network Architecture Diagram
+   ==========================================================================
+   Visual representation of the CNN architecture using styled divs.
+   Each node represents a layer in the network.
+   ========================================================================== */
+
+.arch-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    min-width: 60px;
+    transition: all 0.2s ease;
+}
+
+.arch-node:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateY(-2px);
+}
+
+.arch-node-conv {
+    border-color: rgba(99, 102, 241, 0.3);
+    background: rgba(99, 102, 241, 0.08);
+}
+
+.arch-node-act {
+    border-color: rgba(34, 197, 94, 0.3);
+    background: rgba(34, 197, 94, 0.08);
+}
+
+.arch-node-pool {
+    border-color: rgba(249, 115, 22, 0.3);
+    background: rgba(249, 115, 22, 0.08);
+}
+
+.arch-node-fc {
+    border-color: rgba(168, 85, 247, 0.3);
+    background: rgba(168, 85, 247, 0.08);
+}
+
+.arch-node-drop {
+    border-color: rgba(239, 68, 68, 0.3);
+    background: rgba(239, 68, 68, 0.08);
+}
+
+.arch-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.7);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.arch-size {
+    font-size: 0.6rem;
+    color: rgba(255, 255, 255, 0.4);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 2px;
+}
+
+.arch-arrow {
+    color: rgba(255, 255, 255, 0.2);
+    font-size: 1rem;
+    font-weight: 300;
+}
+
+
+/* ==========================================================================
+   Responsive Adjustments
+   ========================================================================== */
+
+@media (max-width: 640px) {
+    #drawingCanvas {
+        width: 240px !important;
+        height: 240px !important;
+    }
+
+    .arch-node {
+        padding: 4px 6px;
+        min-width: 40px;
+    }
+
+    .arch-label {
+        font-size: 0.55rem;
+    }
+
+    .arch-arrow {
+        font-size: 0.75rem;
+    }
+}
+
+
+/* ==========================================================================
+   Utility Animations
+   ========================================================================== */
+
+@keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+}
+
+.loading-shimmer {
+    background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.03) 25%,
+        rgba(255, 255, 255, 0.08) 50%,
+        rgba(255, 255, 255, 0.03) 75%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+}
